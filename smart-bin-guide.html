@@ -1,0 +1,1121 @@
+<title>Smart Bin Build Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout concept: one build manual in five tabs. The Simulator tab is a live 3D cutaway with a test panel beside it. */
+:root{
+  --bg:#f1f3ee; --panel:#fbfcf9; --line:#d3d9d0; --fg:#15221d; --mute:#58695f;
+  --accent:#0b7a5f; --accent-fg:#ffffff; --bio:#2f9e5b; --rec:#2b6fd6; --res:#6b7480;
+  --warn:#b65a00; --warn-bg:#fff0dc; --code-bg:#14201b; --code-fg:#dcebe3; --stage:#e4e9e2;
+  --lcd-bg:#a8d8a0; --lcd-fg:#16331a; --off:#c9d0cb; --bad:#c0352b;
+  --font-ui:'Archivo',system-ui,sans-serif; --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1512; --panel:#131f1a; --line:#27382f; --fg:#e4ede8; --mute:#93a79c;
+  --accent:#3fd1a8; --accent-fg:#06261d; --bio:#4cc27c; --rec:#6aa3ff; --res:#9aa3ae;
+  --warn:#ffb25a; --warn-bg:#2b2112; --code-bg:#09100d; --code-fg:#cfe3d8; --stage:#0a110e;
+  --lcd-bg:#2c5a35; --lcd-fg:#b9f5b0; --off:#2a3a32; --bad:#ff7b70; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0d1512; --panel:#131f1a; --line:#27382f; --fg:#e4ede8; --mute:#93a79c;
+  --accent:#3fd1a8; --accent-fg:#06261d; --bio:#4cc27c; --rec:#6aa3ff; --res:#9aa3ae;
+  --warn:#ffb25a; --warn-bg:#2b2112; --code-bg:#09100d; --code-fg:#cfe3d8; --stage:#0a110e;
+  --lcd-bg:#2c5a35; --lcd-fg:#b9f5b0; --off:#2a3a32; --bad:#ff7b70; color-scheme:dark;}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:16px;line-height:1.55;margin:0;
+  padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{margin:0;font-size:clamp(26px,5vw,38px);line-height:1.08;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+h2{margin:0 0 6px;font-size:22px;font-weight:700;text-wrap:balance}
+h3{margin:0 0 8px;font-size:12.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+p{margin:0 0 10px;max-width:68ch}
+.sub{color:var(--mute);margin:6px 0 0;max-width:64ch}
+code,.mono{font-family:var(--font-mono);font-size:.88em}
+code{background:var(--line);padding:1px 5px;border-radius:4px}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tab{font:600 15px var(--font-ui);color:var(--mute);background:none;border:none;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.tab:focus-visible,.btn:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section[role="tabpanel"]{display:flex;flex-direction:column;gap:18px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;counter-increment:s}
+.steps li::before{content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font:600 14px var(--font-mono)}
+.steps b{display:block}.steps span{color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.note{background:var(--warn-bg);border-left:4px solid var(--warn);padding:10px 14px;border-radius:6px;max-width:82ch}
+.note b{color:var(--warn)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14.5px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);background:var(--bg)}
+tr:last-child td{border-bottom:none}
+td.pin{font-family:var(--font-mono);font-weight:500;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 12.5px var(--font-mono);border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 8px}
+pre{margin:0;background:var(--code-bg);color:var(--code-fg);border-radius:8px;padding:14px;overflow:auto;font:400 12.5px/1.5 var(--font-mono);max-height:560px;tab-size:2}
+.codehead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.btn{font:600 13.5px var(--font-ui);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 12px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.drop{display:flex;align-items:center;gap:8px;width:100%;text-align:left}
+.btn.drop .sw{width:14px;height:14px;border-radius:3px;flex:none}
+details{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 14px}
+summary{cursor:pointer;font-weight:600}
+details p{margin-top:8px}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.checks label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.checks input{margin-top:5px;accent-color:var(--accent)}
+.done{text-decoration:line-through;color:var(--mute)}
+svg text{font-family:var(--font-mono)}
+
+/* simulator */
+.simgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media (min-width:980px){.simgrid{grid-template-columns:minmax(0,1fr) 340px;align-items:start}}
+.stagebox{position:relative;height:min(72vh,640px);min-height:380px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--stage)}
+.stagebox canvas{display:block;width:100%;height:100%;touch-action:none}
+.sbar{position:absolute;left:8px;right:8px;top:8px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.sbar .btn{pointer-events:auto;padding:6px 10px}
+.lb{position:absolute;transform:translate(-50%,-50%);font:500 11px var(--font-mono);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap;pointer-events:none}
+.fail{margin:24px;color:var(--warn)}
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.fld{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute);margin-top:10px}
+select{font:500 14px var(--font-ui);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px}
+.lcd{font:500 17px/1.25 var(--font-mono);background:var(--lcd-bg);color:var(--lcd-fg);border-radius:6px;padding:8px 12px;letter-spacing:.06em;white-space:pre;overflow:hidden;border:3px solid var(--line)}
+.hw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-top:10px;font-size:13.5px}
+.hw div{display:flex;align-items:center;gap:8px;min-width:0}
+.led{width:14px;height:14px;border-radius:50%;background:var(--off);border:1px solid var(--line);flex:none}
+.led.on.g{background:#22c55e;box-shadow:0 0 8px #22c55e}.led.on.y{background:#eab308;box-shadow:0 0 8px #eab308}
+.led.on.r{background:#ef4444;box-shadow:0 0 8px #ef4444}.led.on.b{background:#f59e0b;box-shadow:0 0 8px #f59e0b}
+.fill{display:grid;grid-template-columns:76px minmax(0,1fr) 58px;gap:8px;align-items:center;font-size:13px;margin-top:8px}
+.fill input{width:100%;accent-color:var(--accent);margin:0}
+.fill output{font-family:var(--font-mono);text-align:right}
+.fill .st{grid-column:2/4;font:500 11.5px var(--font-mono);color:var(--mute);margin-top:-4px}
+#log{height:170px;max-height:170px;font-size:11.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.l-cam{color:#7cc4ff}.l-dev{color:#9be8b6}.l-ir{color:#ffd37a}.l-err{color:#ff9d94}
+.res{font:500 13px var(--font-mono);margin-top:10px;color:var(--mute)}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>ESP32 Smart Waste Bin</h1>
+    <p class="sub">Two-ramp sorter with an ESP32-CAM that classifies the waste. Test the full logic in the simulator first, then wire and flash the real parts.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" id="t-sim" aria-controls="p-sim" data-tab="sim">Simulator</button>
+    <button class="tab" role="tab" id="t-flow" aria-controls="p-flow" data-tab="flow">How it works</button>
+    <button class="tab" role="tab" id="t-wiring" aria-controls="p-wiring" data-tab="wiring">Wiring</button>
+    <button class="tab" role="tab" id="t-code" aria-controls="p-code" data-tab="code">Code</button>
+    <button class="tab" role="tab" id="t-test" aria-controls="p-test" data-tab="test">Testing</button>
+  </nav>
+
+  <!-- SIMULATOR -->
+  <section role="tabpanel" id="p-sim" aria-labelledby="t-sim">
+    <div class="simgrid">
+      <div class="stagebox" id="stage">
+        <canvas id="cv" aria-label="3D cutaway of the smart waste bin"></canvas>
+        <div id="labels"></div>
+        <div class="sbar">
+          <button class="btn" data-view="front">Front</button>
+          <button class="btn" data-view="persp">3D</button>
+          <button class="btn" data-view="side">Side</button>
+          <button class="btn" id="tLabels" aria-pressed="true">Labels</button>
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="card">
+          <h3>1. Drop a test item</h3>
+          <button class="btn drop" data-drop="bio"><span class="sw" style="background:#c9a227"></span>Banana peel (biodegradable)</button>
+          <div style="height:6px"></div>
+          <button class="btn drop" data-drop="rec"><span class="sw" style="background:#4aa3df"></span>Plastic bottle (recyclable)</button>
+          <div style="height:6px"></div>
+          <button class="btn drop" data-drop="res"><span class="sw" style="background:#9aa3ae"></span>Chip wrapper (residual)</button>
+          <label class="fld" for="camMode">AI camera behavior
+            <select id="camMode">
+              <option value="normal">Normal (correct, 80-97% sure)</option>
+              <option value="low">Low confidence (35-55%)</option>
+              <option value="wrong">Wrong guess (misclassifies)</option>
+              <option value="timeout">Camera not answering</option>
+            </select>
+          </label>
+          <label class="fld" for="speed">Speed
+            <select id="speed"><option value="1">Normal</option><option value="2">2x faster</option><option value="0.6">Slow motion</option></select>
+          </label>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn" id="tSound" aria-pressed="true">Sound on</button>
+            <button class="btn" id="resetSim">Reset bins</button>
+          </div>
+          <p class="res" id="status">Ready. Drop an item.</p>
+        </div>
+
+        <div class="card">
+          <h3>2. Controller display and parts</h3>
+          <div class="lcd" id="lcd" aria-live="polite"></div>
+          <div class="hw">
+            <div><span class="led g" id="ledG"></span>Green LED</div>
+            <div><span class="led y" id="ledY"></span>Yellow LED</div>
+            <div><span class="led r" id="ledR"></span>Red LED</div>
+            <div><span class="led b" id="ledB"></span>Buzzer</div>
+            <div><span class="led y" id="ledIR"></span>IR: <span id="irTxt" class="mono">clear</span></div>
+            <div class="mono" id="servoTxt">A 90° · B 90°</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>3. Bin fill (HC-SR04)</h3>
+          <p class="sub" style="margin:0 0 4px">Drag a slider to simulate a nearly full bin. 80% turns yellow, 95% turns red and blocks that bin.</p>
+          <div class="fill"><span style="color:var(--bio);font-weight:600">0 Biodeg.</span><input type="range" id="f0" min="0" max="100" step="1" aria-label="Bin 0 fill percent"><output id="o0"></output><span class="st" id="d0"></span></div>
+          <div class="fill"><span style="color:var(--rec);font-weight:600">1 Recycl.</span><input type="range" id="f1" min="0" max="100" step="1" aria-label="Bin 1 fill percent"><output id="o1"></output><span class="st" id="d1"></span></div>
+          <div class="fill"><span style="color:var(--res);font-weight:600">2 Residual</span><input type="range" id="f2" min="0" max="100" step="1" aria-label="Bin 2 fill percent"><output id="o2"></output><span class="st" id="d2"></span></div>
+        </div>
+
+        <div class="card">
+          <h3>Serial messages</h3>
+          <pre id="log" tabindex="0" aria-label="Serial message log"></pre>
+        </div>
+      </div>
+    </div>
+    <div class="note"><b>How the sorter works:</b> the item lands on the upper ramp (A) under the camera. Ramp A tilts right for residual. For biodegradable and recyclable it tilts left, the item drops onto the lower ramp (B), and B tilts left (biodegradable) or right (recyclable). The simulator runs the same rules as the controller code on the Code tab.</div>
+  </section>
+
+  <!-- FLOW -->
+  <section role="tabpanel" id="p-flow" aria-labelledby="t-flow" hidden>
+    <div class="card">
+      <h2>Two ESP32 boards, two jobs</h2>
+      <div class="grid2">
+        <div><h3>ESP32-CAM (AI Thinker)</h3><p>Takes a picture with the OV2640 and classifies the waste. It only sends back the category and the confidence.</p></div>
+        <div><h3>ESP32 DevKit V1 (controller)</h3><p>Detects the item with the IR sensor, asks the camera for a result, moves both servos, reads the 3 ultrasonic sensors, and drives the LCD, LEDs and buzzer.</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>One cycle</h2>
+      <ol class="steps">
+        <li><div><b>An item drops onto ramp A</b><span>The IR sensor sees it. The controller waits 0.3 s to confirm it is steady.</span></div></li>
+        <li><div><b>The controller sends <code>SCAN</code> to the camera</b><span>The LCD shows "Scanning..." and the yellow LED turns on.</span></div></li>
+        <li><div><b>The camera replies <code>RESULT,1,0.92</code></b><span>Category 1 (recyclable) with 92% confidence.</span></div></li>
+        <li><div><b>The controller picks a bin</b><span>0 = Biodegradable, 1 = Recyclable, 2 = Residual. A confidence below 60% or no reply means Residual.</span></div></li>
+        <li><div><b>The ramps move</b><span>Bin 2: ramp A tilts right. Bin 0 or 1: ramp A tilts left, then ramp B tilts left (bin 0) or right (bin 1). Both return to flat.</span></div></li>
+        <li><div><b>Fill levels update</b><span>Green below 80%. Yellow from 80%. Red and buzzer from 95%. A full bin is never opened, and the LCD asks you to remove the item.</span></div></li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>Messages between the boards</h2>
+      <p>Plain text over UART at 115200 baud, one message per line.</p>
+      <div class="tw"><table>
+        <thead><tr><th>From</th><th>Message</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>DevKit to CAM</td><td class="pin">SCAN</td><td>Take a picture and classify it.</td></tr>
+          <tr><td>CAM to DevKit</td><td class="pin">RESULT,&lt;0-2&gt;,&lt;0.00-1.00&gt;</td><td>Category and confidence.</td></tr>
+          <tr><td>CAM to DevKit</td><td class="pin">ERR,CAM</td><td>No frame captured. The controller beeps and uses Residual.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="note"><b>You still need to train the AI model.</b> The camera code on the Code tab is complete up to the classifier, which is a placeholder that always answers Residual. Train a 3-class image model (biodegradable, recyclable, residual) with Edge Impulse, export it as an Arduino library, and call it inside <code>classify()</code>. Collect about 100 photos per class using the same lighting and ramp background as the real bin.</div>
+  </section>
+
+  <!-- WIRING -->
+  <section role="tabpanel" id="p-wiring" aria-labelledby="t-wiring" hidden>
+    <div class="note"><b>Read first.</b> (1) Every GND must be connected together: DevKit, CAM, servos, supply, sensors. (2) Power the servos from the 5V supply, not from the DevKit 5V pin. (3) The HC-SR04 ECHO pin outputs 5V, so use the divider below before it reaches the ESP32. (4) The ESP32-CAM resets when its supply is weak, so give it a stable 5V.</div>
+
+    <div>
+      <h2>Power</h2>
+      <div class="tw"><table>
+        <thead><tr><th>From</th><th>To</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>5V supply (+)</td><td>Breadboard 5V rail</td><td>Use a 5V 2A to 3A supply. Add a 470 to 1000 µF capacitor across the rail, close to the servos.</td></tr>
+          <tr><td>5V rail</td><td>DevKit <span class="mono">VIN</span></td><td>Do not use USB at the same time.</td></tr>
+          <tr><td>5V rail</td><td>ESP32-CAM <span class="mono">5V</span></td><td>Never from the DevKit 3V3 pin.</td></tr>
+          <tr><td>5V rail</td><td>2 servos (red), 3 HC-SR04 <span class="mono">VCC</span>, LCD <span class="mono">VCC</span></td><td></td></tr>
+          <tr><td>DevKit <span class="mono">3V3</span></td><td>IR sensor <span class="mono">VCC</span></td><td>Keeps its output at 3.3V, safe for the GPIO.</td></tr>
+          <tr><td>Supply (-)</td><td>GND rail, then every GND</td><td>Common ground.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div>
+      <h2>ESP32 DevKit V1 pin map</h2>
+      <div class="tw"><table>
+        <thead><tr><th>Module</th><th>Module pin</th><th>DevKit GPIO</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>HC-SR04 #0 (Biodegradable)</td><td>TRIG / ECHO</td><td class="pin">25 / 34</td><td>ECHO through divider</td></tr>
+          <tr><td>HC-SR04 #1 (Recyclable)</td><td>TRIG / ECHO</td><td class="pin">26 / 35</td><td>ECHO through divider</td></tr>
+          <tr><td>HC-SR04 #2 (Residual)</td><td>TRIG / ECHO</td><td class="pin">27 / 32</td><td>ECHO through divider</td></tr>
+          <tr><td>IR sensor</td><td>OUT</td><td class="pin">33</td><td>LOW means an item is present (typical)</td></tr>
+          <tr><td>Servo A (upper ramp)</td><td>Signal (orange)</td><td class="pin">18</td><td>5V from the rail</td></tr>
+          <tr><td>Servo B (lower ramp)</td><td>Signal (orange)</td><td class="pin">19</td><td>5V from the rail</td></tr>
+          <tr><td>LCD 16x2 I2C</td><td>SDA / SCL</td><td class="pin">21 / 22</td><td>Address is usually 0x27 or 0x3F</td></tr>
+          <tr><td><span class="dot" style="background:#22c55e"></span>Green LED</td><td>Anode (+) via 220 ohm</td><td class="pin">23</td><td>Ready</td></tr>
+          <tr><td><span class="dot" style="background:#eab308"></span>Yellow LED</td><td>Anode (+) via 220 ohm</td><td class="pin">4</td><td>Busy or 80% full</td></tr>
+          <tr><td><span class="dot" style="background:#ef4444"></span>Red LED</td><td>Anode (+) via 220 ohm</td><td class="pin">13</td><td>Bin full</td></tr>
+          <tr><td>Active buzzer</td><td>+ (positive)</td><td class="pin">14</td><td>- to GND. If too quiet, drive it through an NPN transistor (2N2222).</td></tr>
+          <tr><td>Link to ESP32-CAM</td><td>CAM TX / RX</td><td class="pin">16 (RX2) / 17 (TX2)</td><td>Crossed, see below</td></tr>
+        </tbody>
+      </table></div>
+      <p class="sub" style="margin-top:8px">GPIO 0, 2, 5, 12, 15 (boot strapping) and GPIO 6 to 11 (flash) are avoided on purpose.</p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>DevKit to ESP32-CAM</h2>
+        <div class="tw" style="border:none"><table style="min-width:0">
+          <thead><tr><th>DevKit</th><th>ESP32-CAM</th></tr></thead>
+          <tbody>
+            <tr><td class="pin">GPIO17 (TX2)</td><td class="pin">GPIO13 (RX)</td></tr>
+            <tr><td class="pin">GPIO16 (RX2)</td><td class="pin">GPIO14 (TX)</td></tr>
+            <tr><td class="pin">GND</td><td class="pin">GND</td></tr>
+          </tbody>
+        </table></div>
+        <p class="sub" style="margin-top:8px">The CAM uses GPIO13 and 14 so its USB serial stays free for uploading and debugging. Both boards use 3.3V logic, so no converter is needed.</p>
+      </div>
+      <div class="card">
+        <h2>ECHO voltage divider</h2>
+        <svg viewBox="0 0 300 120" width="100%" role="img" aria-label="Voltage divider: ECHO through 1k to GPIO and 2k to GND">
+          <g fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 40 H70"/><rect x="70" y="30" width="60" height="20" rx="3"/>
+            <path d="M130 40 H220"/><path d="M175 40 V60"/><rect x="165" y="60" width="20" height="40" rx="3"/>
+            <path d="M175 100 V112 M160 112 H190"/>
+          </g>
+          <circle cx="175" cy="40" r="4" fill="currentColor"/>
+          <g fill="currentColor" font-size="12">
+            <text x="10" y="30">ECHO</text><text x="88" y="45">1k</text>
+            <text x="224" y="44">GPIO</text><text x="192" y="84">2k</text>
+          </g>
+        </svg>
+        <p class="sub">Build one for each of the three ECHO pins. If you have no 2k resistor, use two 1k resistors in series.</p>
+      </div>
+    </div>
+
+    <div>
+      <h2>Where each part is mounted</h2>
+      <div class="tw"><table>
+        <thead><tr><th>Part</th><th>Position</th></tr></thead>
+        <tbody>
+          <tr><td>ESP32-CAM</td><td>Top right of the chamber, above ramp A, facing down at the ramp. Keep it clear of the drop path.</td></tr>
+          <tr><td>IR sensor</td><td>On the chamber wall beside ramp A, aimed across the ramp surface.</td></tr>
+          <tr><td>Servo A and B</td><td>On the back wall, with the horn attached to the middle of each ramp.</td></tr>
+          <tr><td>HC-SR04 (3)</td><td>At the top edge of each bin, angled down toward the pile.</td></tr>
+          <tr><td>LCD, LEDs, buzzer</td><td>On a control panel on top of the lid, facing the user.</td></tr>
+          <tr><td>ESP32 DevKit, breadboard, supply</td><td>In a separate electronics box on the side.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div>
+      <h2>ESP32-CAM-MB programmer</h2>
+      <p>Plug the ESP32-CAM into the MB board and connect USB to your laptop. Reset and boot mode are automatic, so no jumper on IO0 is needed. Select <b>AI Thinker ESP32-CAM</b> as the board in the Arduino IDE. After flashing, unplug it from the MB board and power it from the 5V rail.</p>
+    </div>
+  </section>
+
+  <!-- CODE -->
+  <section role="tabpanel" id="p-code" aria-labelledby="t-code" hidden>
+    <div class="card">
+      <h2>Before you upload</h2>
+      <p>In the Arduino IDE, install the board package <b>esp32 by Espressif</b> and the libraries <b>ESP32Servo</b> and <b>LiquidCrystal I2C</b>. These are two separate sketches, one per board.</p>
+    </div>
+    <div>
+      <div class="codehead"><h2 style="margin:0">1. Controller (ESP32 DevKit V1)</h2><button class="btn" data-copy="code1">Copy code</button></div>
+      <pre id="pre1" tabindex="0"></pre>
+    </div>
+    <div>
+      <div class="codehead"><h2 style="margin:0">2. Camera (ESP32-CAM AI Thinker)</h2><button class="btn" data-copy="code2">Copy code</button></div>
+      <pre id="pre2" tabindex="0"></pre>
+    </div>
+    <div class="note"><b>Calibrate:</b> set <code>BIN_DEPTH_CM</code> to the real distance from the sensor to the bin floor. Adjust <code>TILT_L</code>, <code>TILT_R</code> and the delays until items land in the right bin.</div>
+  </section>
+
+  <!-- TEST -->
+  <section role="tabpanel" id="p-test" aria-labelledby="t-test" hidden>
+    <div class="card">
+      <h2>Test cases for the simulator</h2>
+      <div class="tw"><table>
+        <thead><tr><th>Do this</th><th>Expected result</th></tr></thead>
+        <tbody>
+          <tr><td>Drop the banana peel with Normal camera</td><td>LCD shows BIODEGRADABLE. Ramp A tilts left, ramp B tilts left, item lands in bin 0.</td></tr>
+          <tr><td>Drop the plastic bottle with Normal camera</td><td>Ramp A tilts left, ramp B tilts right, item lands in bin 1.</td></tr>
+          <tr><td>Drop the chip wrapper with Normal camera</td><td>Ramp A tilts right, item lands in bin 2.</td></tr>
+          <tr><td>Set Low confidence, drop any item</td><td>LCD shows "Not sure / Using RESIDUAL". Item goes to bin 2.</td></tr>
+          <tr><td>Set Camera not answering, drop any item</td><td>After the timeout the LCD shows "Camera error", the buzzer beeps twice, item goes to bin 2.</td></tr>
+          <tr><td>Set Wrong guess, drop the bottle</td><td>The item follows the camera result, not its real type. This shows why model accuracy matters.</td></tr>
+          <tr><td>Move a bin slider to 85%</td><td>Yellow LED turns on.</td></tr>
+          <tr><td>Move a bin slider to 96% and send an item for that bin</td><td>Red LED, 4 beeps, "BIN FULL!", the ramps do not move.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <h2>Hardware test order</h2>
+      <p>Do not build everything at once. Test one part at a time and tick it off.</p>
+      <ul class="checks" id="checks"></ul>
+    </div>
+
+    <details><summary>The ESP32-CAM keeps resetting (brownout)</summary><p>The supply is too weak. Use a dedicated 5V 1A supply for the camera, short wires, and a 470 µF capacitor next to its 5V and GND pins. Do not share that supply with the servos.</p></details>
+    <details><summary>The servos shake or buzz</summary><p>Usually weak power or a missing common ground. Add the capacitor on the 5V rail and make sure the supply GND is connected to the DevKit GND.</p></details>
+    <details><summary>The LCD is blank</summary><p>Turn the small contrast screw on the back of the I2C module. If it is still blank, change the address from 0x27 to 0x3F or run an I2C scanner sketch.</p></details>
+    <details><summary>The ultrasonic distance is wrong or -1</summary><p>Check that nothing blocks the sensor and that it is at least 2 cm from the pile. A reading of -1 means no echo came back, so check the divider and the TRIG and ECHO pins.</p></details>
+    <details><summary>The AI picks the wrong category</summary><p>Add more training photos taken in the same light and on the same ramp. Mount the camera so the whole item is visible. Use the camera flash LED (GPIO4) or an LED strip if the chamber is dark.</p></details>
+  </section>
+</div>
+
+<script type="text/plain" id="code1">
+// ESP32 DevKit V1 - Smart Bin Controller (two-ramp sorter)
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+#include <ESP32Servo.h>
+
+// ---- Pins ----
+const int TRIG[3] = {25, 26, 27};   // bin 0, 1, 2
+const int ECHO[3] = {34, 35, 32};   // through 1k/2k divider
+const int PIN_IR = 33;
+const int PIN_RAMP_A = 18;          // upper ramp servo
+const int PIN_RAMP_B = 19;          // lower ramp servo
+const int LED_G = 23, LED_Y = 4, LED_R = 13, BUZZ = 14;
+const int CAM_RX = 16, CAM_TX = 17; // Serial2
+
+// ---- Calibration ----
+const float BIN_DEPTH_CM = 25.0;    // sensor to bin floor
+const int   HOLD = 90;              // ramp flat
+const int   TILT_L = 50;            // left end down
+const int   TILT_R = 130;           // right end down
+const float MIN_CONF = 0.60;        // below this -> residual
+const int   FULL_PCT = 95, WARN_PCT = 80;
+
+const char* NAMES[3] = {"BIODEGRADABLE", "RECYCLABLE", "RESIDUAL"};
+
+LiquidCrystal_I2C lcd(0x27, 16, 2); // try 0x3F if blank
+Servo rampA, rampB;
+float fillPct[3] = {0, 0, 0};
+
+void show(const String& a, const String& b = "") {
+  lcd.clear();
+  lcd.setCursor(0, 0); lcd.print(a.substring(0, 16));
+  lcd.setCursor(0, 1); lcd.print(b.substring(0, 16));
+}
+
+void beep(int n, int ms = 120) {
+  for (int i = 0; i < n; i++) {
+    digitalWrite(BUZZ, HIGH); delay(ms);
+    digitalWrite(BUZZ, LOW);  delay(ms);
+  }
+}
+
+float readCm(int i) {
+  digitalWrite(TRIG[i], LOW);  delayMicroseconds(2);
+  digitalWrite(TRIG[i], HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG[i], LOW);
+  long t = pulseIn(ECHO[i], HIGH, 30000);
+  if (t == 0) return -1;
+  return t * 0.0343f / 2.0f;
+}
+
+void updateFill() {
+  for (int i = 0; i < 3; i++) {
+    float d = readCm(i);
+    if (d > 0) {
+      float p = (BIN_DEPTH_CM - d) / BIN_DEPTH_CM * 100.0f;
+      fillPct[i] = constrain(p, 0, 100);
+    }
+    delay(40);
+  }
+}
+
+float maxFill() {
+  float m = 0;
+  for (int i = 0; i < 3; i++) m = max(m, fillPct[i]);
+  return m;
+}
+
+void setStatus(bool busy) {
+  float m = maxFill();
+  digitalWrite(LED_R, m >= FULL_PCT);
+  digitalWrite(LED_Y, busy || (m >= WARN_PCT && m < FULL_PCT));
+  digitalWrite(LED_G, !busy && m < WARN_PCT);
+}
+
+// Ask the camera board; returns bin index or -1. conf is set on success.
+int askCamera(float &conf) {
+  while (Serial2.available()) Serial2.read();  // flush old data
+  Serial2.println("SCAN");
+  unsigned long t0 = millis();
+  while (millis() - t0 < 5000) {
+    if (Serial2.available()) {
+      String line = Serial2.readStringUntil('\n');
+      line.trim();
+      if (line.startsWith("RESULT,")) {
+        int c1 = line.indexOf(',');
+        int c2 = line.indexOf(',', c1 + 1);
+        int idx = line.substring(c1 + 1, c2).toInt();
+        conf = line.substring(c2 + 1).toFloat();
+        if (idx >= 0 && idx <= 2) return idx;
+      } else if (line.startsWith("ERR")) {
+        return -1;
+      }
+    }
+  }
+  return -1;
+}
+
+void dispose(int bin) {
+  if (bin == 2) {                 // residual: ramp A tilts right
+    rampA.write(TILT_R);
+    delay(1300);
+    rampA.write(HOLD);
+  } else {                        // bio / recyclable: A tilts left onto B
+    rampA.write(TILT_L);
+    delay(1000);
+    rampA.write(HOLD);
+    rampB.write(bin == 0 ? TILT_L : TILT_R);
+    delay(1300);
+    rampB.write(HOLD);
+  }
+  delay(400);
+}
+
+void setup() {
+  Serial.begin(115200);
+  Serial2.begin(115200, SERIAL_8N1, CAM_RX, CAM_TX);
+  for (int i = 0; i < 3; i++) { pinMode(TRIG[i], OUTPUT); pinMode(ECHO[i], INPUT); }
+  pinMode(PIN_IR, INPUT);
+  pinMode(LED_G, OUTPUT); pinMode(LED_Y, OUTPUT);
+  pinMode(LED_R, OUTPUT); pinMode(BUZZ, OUTPUT);
+  rampA.attach(PIN_RAMP_A, 500, 2400);
+  rampB.attach(PIN_RAMP_B, 500, 2400);
+  rampA.write(HOLD);
+  rampB.write(HOLD);
+  Wire.begin(21, 22);
+  lcd.init(); lcd.backlight();
+  show("Smart Waste Bin", "Starting...");
+  delay(1200);
+  updateFill();
+  setStatus(false);
+  show("Ready", "Drop waste in");
+}
+
+unsigned long lastFill = 0;
+
+void loop() {
+  if (millis() - lastFill > 3000) {   // refresh fill levels
+    updateFill();
+    setStatus(false);
+    lastFill = millis();
+  }
+
+  // IR is usually active LOW. Require it steady for 300 ms.
+  if (digitalRead(PIN_IR) == LOW) {
+    delay(300);
+    if (digitalRead(PIN_IR) != LOW) return;
+
+    setStatus(true);
+    show("Scanning...", "Please wait");
+    float conf = 0;
+    int bin = askCamera(conf);
+
+    if (bin < 0) {
+      show("Camera error", "Using RESIDUAL");
+      beep(2);
+      bin = 2; conf = 0;
+    } else if (conf < MIN_CONF) {
+      show("Not sure", "Using RESIDUAL");
+      bin = 2;
+    } else {
+      show(NAMES[bin], String((int)(conf * 100)) + "% sure");
+    }
+    delay(1000);
+
+    updateFill();
+    if (fillPct[bin] >= FULL_PCT) {
+      show(String(NAMES[bin]).substring(0, 10), "BIN FULL!");
+      beep(4, 200);
+      show("Remove item", "from ramp A");
+      while (digitalRead(PIN_IR) == LOW) delay(100);  // wait until removed
+    } else {
+      dispose(bin);
+    }
+
+    updateFill();
+    setStatus(false);
+    show("Ready", "B" + String((int)fillPct[0]) + " R" + String((int)fillPct[1]) + " X" + String((int)fillPct[2]) + "%");
+  }
+}
+</script>
+
+<script type="text/plain" id="code2">
+// ESP32-CAM (AI Thinker) - Waste Classifier
+// Board: "AI Thinker ESP32-CAM". Upload through the ESP32-CAM-MB.
+#include "esp_camera.h"
+
+// AI Thinker pin map
+#define PWDN_GPIO_NUM 32
+#define RESET_GPIO_NUM -1
+#define XCLK_GPIO_NUM 0
+#define SIOD_GPIO_NUM 26
+#define SIOC_GPIO_NUM 27
+#define Y9_GPIO_NUM 35
+#define Y8_GPIO_NUM 34
+#define Y7_GPIO_NUM 39
+#define Y6_GPIO_NUM 36
+#define Y5_GPIO_NUM 21
+#define Y4_GPIO_NUM 19
+#define Y3_GPIO_NUM 18
+#define Y2_GPIO_NUM 5
+#define VSYNC_GPIO_NUM 25
+#define HREF_GPIO_NUM 23
+#define PCLK_GPIO_NUM 22
+
+// Link to DevKit (Serial2): RX=13, TX=14
+#define LINK_RX 13
+#define LINK_TX 14
+#define FLASH_LED 4
+
+bool initCamera() {
+  camera_config_t c = {};
+  c.ledc_channel = LEDC_CHANNEL_0;
+  c.ledc_timer = LEDC_TIMER_0;
+  c.pin_d0 = Y2_GPIO_NUM; c.pin_d1 = Y3_GPIO_NUM; c.pin_d2 = Y4_GPIO_NUM; c.pin_d3 = Y5_GPIO_NUM;
+  c.pin_d4 = Y6_GPIO_NUM; c.pin_d5 = Y7_GPIO_NUM; c.pin_d6 = Y8_GPIO_NUM; c.pin_d7 = Y9_GPIO_NUM;
+  c.pin_xclk = XCLK_GPIO_NUM; c.pin_pclk = PCLK_GPIO_NUM;
+  c.pin_vsync = VSYNC_GPIO_NUM; c.pin_href = HREF_GPIO_NUM;
+  c.pin_sccb_sda = SIOD_GPIO_NUM; c.pin_sccb_scl = SIOC_GPIO_NUM;
+  c.pin_pwdn = PWDN_GPIO_NUM; c.pin_reset = RESET_GPIO_NUM;
+  c.xclk_freq_hz = 20000000;
+  c.pixel_format = PIXFORMAT_RGB565;   // classifiers usually want raw pixels
+  c.frame_size = FRAMESIZE_QVGA;       // 320x240, resize to the model input
+  c.fb_count = 1;
+  c.fb_location = CAMERA_FB_IN_PSRAM;
+  c.grab_mode = CAMERA_GRAB_LATEST;
+  return esp_camera_init(&c) == ESP_OK;
+}
+
+// ------------------------------------------------------------------
+// TODO: plug in YOUR trained model here (for example an Edge Impulse
+// Arduino library). Return 0 = biodegradable, 1 = recyclable,
+// 2 = residual, and write the confidence (0.0 to 1.0) into conf.
+// Edge Impulse orders classes alphabetically, so name the labels
+// "0_bio", "1_recyclable", "2_residual" to keep this order.
+// Example:
+//   signal_t signal;
+//   signal.total_length = EI_CLASSIFIER_INPUT_WIDTH * EI_CLASSIFIER_INPUT_HEIGHT;
+//   signal.get_data = &ei_camera_get_data;   // from the Edge Impulse ESP32-CAM example
+//   ei_impulse_result_t r;
+//   run_classifier(&signal, &r, false);
+//   then pick the label with the highest r.classification[i].value
+// ------------------------------------------------------------------
+int classify(camera_fb_t* fb, float &conf) {
+  conf = 0.0;
+  return 2; // placeholder until the model is added
+}
+
+void setup() {
+  Serial.begin(115200);
+  Serial2.begin(115200, SERIAL_8N1, LINK_RX, LINK_TX);
+  pinMode(FLASH_LED, OUTPUT);
+  digitalWrite(FLASH_LED, LOW);
+  if (!initCamera()) Serial.println("Camera init failed");
+}
+
+void loop() {
+  if (!Serial2.available()) return;
+  String cmd = Serial2.readStringUntil('\n');
+  cmd.trim();
+  if (cmd != "SCAN") return;
+
+  digitalWrite(FLASH_LED, HIGH);            // optional lighting
+  delay(150);
+  camera_fb_t* fb = esp_camera_fb_get();    // drop a stale frame
+  if (fb) esp_camera_fb_return(fb);
+  fb = esp_camera_fb_get();
+  digitalWrite(FLASH_LED, LOW);
+
+  if (!fb) { Serial2.println("ERR,CAM"); return; }
+
+  float conf;
+  int label = classify(fb, conf);
+  esp_camera_fb_return(fb);
+
+  Serial2.printf("RESULT,%d,%.2f\n", label, conf);
+  Serial.printf("RESULT,%d,%.2f\n", label, conf);
+}
+</script>
+
+<script type="text/plain" id="checklist">
+HC-SR04: upload a test sketch, open Serial Monitor, and check the cm value changes when you move your hand in front of each sensor.
+IR sensor: confirm the reading flips when you put a hand on the ramp.
+Servos: run a simple sweep sketch on 5V supply with common ground. Find the angles where each ramp is flat, tilted left and tilted right.
+LCD: print hello world, then adjust contrast and I2C address.
+LEDs and buzzer: blink each one.
+Camera: upload the camera sketch and type SCAN in its Serial Monitor to see a RESULT line.
+UART link: connect TX/RX crossed with common GND, then send SCAN from the DevKit.
+AI model: train it, add it to classify(), and test 10 items of each type.
+Calibrate BIN_DEPTH_CM, TILT_L, TILT_R and delays, then run the full cycle in the real bin.
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+
+/* ---------- tabs ---------- */
+var tabs=['sim','flow','wiring','code','test'];
+function show(name){
+  if(tabs.indexOf(name)<0)name='sim';
+  tabs.forEach(function(t){
+    $('p-'+t).hidden=t!==name;
+    $('t-'+t).setAttribute('aria-selected',t===name?'true':'false');
+    $('t-'+t).tabIndex=t===name?0:-1;
+  });
+  if(name==='sim')startScene();
+}
+document.querySelectorAll('[data-tab]').forEach(function(b){
+  b.addEventListener('click',function(){location.hash=b.dataset.tab;show(b.dataset.tab);});
+  b.addEventListener('keydown',function(e){
+    var i=tabs.indexOf(b.dataset.tab),n=-1;
+    if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;
+    if(n>=0){e.preventDefault();$('t-'+tabs[n]).focus();location.hash=tabs[n];show(tabs[n]);}
+  });
+});
+window.addEventListener('hashchange',function(){show(location.hash.slice(1));});
+
+/* ---------- code, checklist ---------- */
+$('pre1').textContent=$('code1').textContent.trim();
+$('pre2').textContent=$('code2').textContent.trim();
+document.querySelectorAll('[data-copy]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var text=$(b.dataset.copy).textContent.trim(),pre=$(b.dataset.copy==='code1'?'pre1':'pre2');
+    var fb=function(){var r=document.createRange();r.selectNodeContents(pre);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected. Press Ctrl+C';};
+    try{navigator.clipboard.writeText(text).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy code';},1800);},fb);}catch(_){fb();}
+  });
+});
+$('checklist').textContent.trim().split('\n').forEach(function(t,i){
+  var li=document.createElement('li'),lb=document.createElement('label'),cb=document.createElement('input'),sp=document.createElement('span');
+  cb.type='checkbox';cb.id='chk'+i;sp.textContent=t.trim();
+  cb.addEventListener('change',function(){sp.className=cb.checked?'done':'';});
+  lb.appendChild(cb);lb.appendChild(sp);li.appendChild(lb);$('checks').appendChild(li);
+});
+
+/* ---------- simulator state (mirrors the controller firmware) ---------- */
+var NAMES=['BIODEGRADABLE','RECYCLABLE','RESIDUAL'];
+var BIN_DEPTH=25,MIN_CONF=.60,FULL=95,WARN=80,HOLD=90,TILT_L=50,TILT_R=130,ADD_PCT=8;
+var fill=[10,30,20],busy=false,speed=1,soundOn=true,t0=performance.now();
+var ledState={g:true,y:false,r:false,b:false};
+var lcdLines=['',''];
+
+/* ---------- three.js ---------- */
+var started=false,renderer,scene,camera,stage=$('stage'),cv=$('cv'),dirty=true;
+var cam={t:new THREE.Vector3(2,32,0),theta:.28,phi:1.3,r:150};
+var edgeMat=null,R={},fillMeshes=[],ledMeshes={},lcdCtx,lcdTex,buzzMesh,camLens,irMesh;
+var lblData=[];
+
+function mk(geo,color,op){
+  var m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:color,flatShading:true,transparent:op!==undefined&&op<1,opacity:op===undefined?1:op,depthWrite:!(op!==undefined&&op<1)}));
+  return m;
+}
+function box(w,h,d,x,y,z,color,op,edge,parent){
+  var m=mk(new THREE.BoxGeometry(w,h,d),color,op);
+  m.position.set(x,y,z);
+  if(edge)m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),edgeMat));
+  (parent||scene).add(m);return m;
+}
+function cyl(r,h,x,y,z,color,rx,rz,parent){
+  var m=mk(new THREE.CylinderGeometry(r,r,h,20),color);
+  m.position.set(x,y,z);if(rx)m.rotation.x=rx;if(rz)m.rotation.z=rz;(parent||scene).add(m);return m;
+}
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function applyTheme(){
+  if(!scene)return;
+  scene.background=new THREE.Color(css('--stage')||'#e4e9e2');
+  var dark=(css('--stage')||'').toLowerCase().charAt(1)==='0';
+  edgeMat.color.set(dark?0x7d948a:0x4a5a52);
+  dirty=true;
+}
+
+function build(){
+  edgeMat=new THREE.LineBasicMaterial({color:0x4a5a52,transparent:true,opacity:.6});
+  var WALL=0xc4cec8;
+  // enclosure (front is open so you can see inside)
+  box(44,1,22,0,.5,0,0x9aa8a0,1,true);                 // floor
+  box(1,60,22,-22.5,30,0,WALL,1,true);                 // left wall
+  box(1,60,22,22.5,30,0,WALL,1,true);                  // right wall
+  box(46,60,1,0,30,-10.5,0xdfe6e1,1,true);             // back wall
+  box(24,1,22,-10,60.5,0,0x8e9c94,1,true);             // lid (left only)
+  box(.6,20,20,-7,10,0,WALL,1,true);                   // bin dividers
+  box(.6,20,20,7,10,0,WALL,1,true);
+  box(44,.6,.6,0,20,10,0x8e9c94,1,false);              // front lip above bins
+  // bin colour strips + fill piles
+  var cols=[0x2f9e5b,0x2b6fd6,0x7a838f],bx=[-14,0,14];
+  for(var i=0;i<3;i++){
+    box(13.4,19,.3,bx[i],10.5,-9.7,cols[i],.45,false);
+    var f=mk(new THREE.BoxGeometry(13,1,18),cols[i],.9);f.position.set(bx[i],.5,0);scene.add(f);fillMeshes.push(f);
+  }
+  // ramps (white like the sketch) and servos
+  R.A=ramp(6,42,24,.5); R.B=ramp(-8,30,20,.5);
+  R.A.servo=servo(6,42,-8); R.B.servo=servo(-8,30,-8);
+  // AI camera, top right, aimed at ramp A
+  var cg=new THREE.Group();cg.position.set(18.5,54,0);cg.rotation.z=-.6;scene.add(cg);
+  box(5,2,4,0,0,0,0x16232b,1,true,cg);
+  camLens=cyl(.8,.8,0,-1.3,0,0x9fb4c0,0,0,cg);
+  box(2,2,3,21,55.5,0,0x59656e,1,false);
+  // IR sensor on the right wall facing ramp A
+  irMesh=box(1.2,2.5,3.5,21.4,45,0,0xe0463a,1,true);
+  // HC-SR04 at the top edge of each bin, angled down
+  for(var k=0;k<3;k++){
+    var g=new THREE.Group();g.position.set(bx[k],18.8,-9);g.rotation.x=.8;scene.add(g);
+    box(4.5,2,1.2,0,0,0,0x1d63d1,1,true,g);
+    cyl(.8,.6,-1.1,0,.8,0xc9ced4,Math.PI/2,0,g);cyl(.8,.6,1.1,0,.8,0xc9ced4,Math.PI/2,0,g);
+  }
+  // control panel on the lid
+  box(24,10,1.2,-10,66,0,0x24302a,1,true);
+  var c=document.createElement('canvas');c.width=256;c.height=64;lcdCtx=c.getContext('2d');lcdTex=new THREE.CanvasTexture(c);
+  var plane=new THREE.Mesh(new THREE.PlaneGeometry(13,3.8),new THREE.MeshBasicMaterial({map:lcdTex}));plane.position.set(-15,67.6,.7);scene.add(plane);
+  var lc={g:0x22c55e,y:0xeab308,r:0xef4444};
+  [['g',-6.5],['y',-4.2],['r',-1.9]].forEach(function(a){
+    var s=new THREE.Mesh(new THREE.SphereGeometry(.8,16,12),new THREE.MeshBasicMaterial({color:lc[a[0]]}));s.position.set(a[1],64,.9);s.userData.on=lc[a[0]];scene.add(s);ledMeshes[a[0]]=s;
+  });
+  buzzMesh=cyl(1,1,-4.3,68.2,.9,0x222222,Math.PI/2,0);
+  // electronics box on the side
+  box(9,22,12,29,35,0,0x8a9a92,.3,true);
+  box(.9,6,3,26.5,38,0,0x1d2429,1,false);
+  box(5,4,7,29,28.5,0,0xe08a2b,1,true);
+  // labels (projected each frame)
+  lblData=[['AI cam',new THREE.Vector3(18.5,58,0)],['Servo A',new THREE.Vector3(6,45.6,-8)],['Servo B',new THREE.Vector3(-8,33.6,-8)],
+    ['Ramp A',new THREE.Vector3(-3,43.5,5)],['Ramp B',new THREE.Vector3(-14,31.5,5)],['IR sensor',new THREE.Vector3(21.4,48,0)],
+    ['Bin 0',new THREE.Vector3(-14,2,10)],['Bin 1',new THREE.Vector3(0,2,10)],['Bin 2',new THREE.Vector3(14,2,10)],
+    ['Control panel',new THREE.Vector3(-10,72,0)],['ESP32 + power',new THREE.Vector3(29,48,0)],['Opening',new THREE.Vector3(12,63,0)]].map(function(a){
+      var el=document.createElement('div');el.className='lb';el.textContent=a[0];$('labels').appendChild(el);return {el:el,v:a[1]};
+    });
+  setAngle(R.A,HOLD);setAngle(R.B,HOLD);
+  for(var j=0;j<3;j++)setFillMesh(j);
+  drawLcd();
+}
+function ramp(cx,cy,len,th){
+  var m=box(len,th*2,10,cx,cy,0,0xf4f4ee,1,true);
+  return {m:m,cx:cx,cy:cy,len:len,th:th,ang:HOLD};
+}
+function servo(x,y,z){
+  box(4.5,3,4,x,y,z,0x2a6fdb,1,true);
+  var horn=box(7,.7,.7,x,y,z+2.4,0xf2f2f2,1,false);
+  return horn;
+}
+function setAngle(r,a){
+  r.ang=a;var rot=(90-a)*.8*Math.PI/180;
+  r.m.rotation.z=rot;r.servo.rotation.z=rot;dirty=true;
+  $('servoTxt').textContent='A '+Math.round(R.A.ang)+'° · B '+Math.round(R.B.ang)+'°';
+}
+function setFillMesh(i){
+  var h=Math.max(0,fill[i]/100*18),m=fillMeshes[i];
+  if(!h){m.visible=false;}else{m.visible=true;m.scale.y=h;m.position.y=.5+h/2;}
+  dirty=true;
+}
+function binTop(i){return 1+fill[i]/100*18}
+
+/* LCD */
+function drawLcd(){
+  var a=lcdLines[0]||'',b=lcdLines[1]||'';
+  $('lcd').textContent=pad(a)+'\n'+pad(b);
+  if(!lcdCtx)return;
+  lcdCtx.fillStyle='#a8d8a0';lcdCtx.fillRect(0,0,256,64);
+  lcdCtx.fillStyle='#16331a';lcdCtx.font='bold 24px monospace';lcdCtx.textBaseline='middle';
+  lcdCtx.fillText(pad(a),8,17);lcdCtx.fillText(pad(b),8,47);
+  lcdTex.needsUpdate=true;dirty=true;
+}
+function pad(s){return (s+'                ').slice(0,16)}
+function lcdShow(a,b){lcdLines=[a,b||''];drawLcd();}
+function setLeds(){
+  ['g','y','r'].forEach(function(k){
+    var on=ledState[k],id={g:'ledG',y:'ledY',r:'ledR'}[k];
+    $(id).classList.toggle('on',on);
+    if(ledMeshes[k]){ledMeshes[k].material.color.setHex(on?ledMeshes[k].userData.on:0x3a4540);}
+  });
+  $('ledB').classList.toggle('on',ledState.b);
+  if(buzzMesh){buzzMesh.scale.set(ledState.b?1.3:1,1,ledState.b?1.3:1);buzzMesh.material.color.setHex(ledState.b?0xf59e0b:0x222222);}
+  dirty=true;
+}
+function maxFill(){return Math.max(fill[0],fill[1],fill[2])}
+function setStatus(isBusy){
+  var m=maxFill();
+  ledState.r=m>=FULL;ledState.y=isBusy||(m>=WARN&&m<FULL);ledState.g=!isBusy&&m<WARN;setLeds();
+}
+function readyLcd(){lcdShow('Ready','B'+Math.round(fill[0])+' R'+Math.round(fill[1])+' X'+Math.round(fill[2])+'%');}
+function updateFillUi(){
+  for(var i=0;i<3;i++){
+    $('f'+i).value=fill[i];$('o'+i).textContent=Math.round(fill[i])+'%';
+    var d=BIN_DEPTH*(1-fill[i]/100);
+    var st=fill[i]>=FULL?'FULL':(fill[i]>=WARN?'almost full':'ok');
+    $('d'+i).textContent='sensor reads '+d.toFixed(1)+' cm, '+st;
+  }
+}
+
+/* serial log */
+function logLine(cls,text){
+  var s=((performance.now()-t0)/1000).toFixed(1);
+  var el=document.createElement('div');el.className=cls;el.textContent='['+s+'s] '+text;
+  var box=$('log');box.appendChild(el);box.scrollTop=box.scrollHeight;
+  while(box.childNodes.length>60)box.removeChild(box.firstChild);
+}
+
+/* sound */
+var actx=null;
+function tone(ms){
+  if(!soundOn)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    var o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=2300;g.gain.value=.04;
+    o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+ms/1000/speed);
+  }catch(_){}
+}
+
+/* ---------- animation helpers ---------- */
+function wait(ms){return new Promise(function(r){setTimeout(r,ms/speed)});}
+function tween(ms,fn,ease){
+  return new Promise(function(res){
+    var s=performance.now();
+    (function step(){
+      var k=Math.min(1,(performance.now()-s)/(ms/speed));
+      fn(ease?ease(k):k);dirty=true;
+      if(k<1)requestAnimationFrame(step);else res();
+    })();
+  });
+}
+var easeIn=function(k){return k*k},easeIO=function(k){return k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2};
+async function beep(n,ms){
+  for(var i=0;i<n;i++){ledState.b=true;setLeds();tone(ms);await wait(ms);ledState.b=false;setLeds();await wait(ms);}
+}
+function tiltTo(r,to,ms,item){
+  var from=r.ang;
+  return tween(ms,function(k){setAngle(r,from+(to-from)*k);if(item)placeOnRamp(r,item,item.userData.u);},easeIO);
+}
+function placeOnRamp(r,item,u){
+  var p=(90-r.ang)*.8*Math.PI/180,n=r.th+item.userData.half;
+  item.userData.u=u;
+  item.position.set(r.cx+u*Math.cos(p)-n*Math.sin(p),r.cy+u*Math.sin(p)+n*Math.cos(p),0);
+  item.rotation.z=p;
+}
+function slide(r,item,toU,ms){
+  var u0=item.userData.u;
+  return tween(ms,function(k){placeOnRamp(r,item,u0+(toU-u0)*k);},easeIn);
+}
+function fall(item,toX,toY,ms){
+  var x0=item.position.x,y0=item.position.y,r0=item.rotation.z;
+  return tween(ms,function(k){
+    item.position.set(x0+(toX-x0)*k,y0+(toY-y0)*easeIn(k),0);
+    item.rotation.z=r0*(1-k);
+  });
+}
+
+/* items */
+var ITEMS={
+  bio:{cls:0,name:'Banana peel',half:1.1,make:function(){return mk(new THREE.BoxGeometry(4.2,2.2,3.2),0xc9a227);}},
+  rec:{cls:1,name:'Plastic bottle',half:1.5,make:function(){var m=mk(new THREE.CylinderGeometry(1.5,1.5,6,16),0x4aa3df);m.geometry.rotateZ(Math.PI/2);return m;}},
+  res:{cls:2,name:'Chip wrapper',half:.5,make:function(){return mk(new THREE.BoxGeometry(5,1,4),0x9aa3ae);}}
+};
+
+async function runItem(type){
+  if(busy||!started)return;
+  busy=true;setButtons(false);
+  var info=ITEMS[type],item=info.make();item.userData.half=info.half;
+  item.add(new THREE.LineSegments(new THREE.EdgesGeometry(item.geometry),edgeMat));
+  scene.add(item);
+  $('status').textContent='Running: '+info.name;
+  logLine('l-ir','Dropped '+info.name.toLowerCase());
+  // fall onto ramp A
+  item.position.set(9,68,0);
+  setAngle(R.A,HOLD);setAngle(R.B,HOLD);
+  var uA=3;item.userData.u=uA;
+  var land=R.A.cy+R.A.th+info.half;
+  await fall(item,9,land,700);
+  placeOnRamp(R.A,item,uA);
+  // IR + scan
+  $('ledIR').classList.add('on');$('irTxt').textContent='item';
+  logLine('l-ir','IR sensor: item detected');
+  await wait(300);
+  setStatus(true);lcdShow('Scanning...','Please wait');
+  logLine('l-dev','DEVKIT -> CAM  SCAN');
+  camLens.material.color.setHex(0xffffff);camLens.material.emissive=new THREE.Color(0xfff2a0);
+  var mode=$('camMode').value,bin=-1,conf=0,msg='';
+  if(mode==='timeout'){
+    await wait(2500);
+    logLine('l-err','(no reply from camera, timed out)');
+  }else{
+    await wait(1000);
+    var idx=info.cls;
+    if(mode==='wrong'){idx=(info.cls+1+Math.floor(Math.random()*2))%3;}
+    conf=mode==='low'?.35+Math.random()*.2:.8+Math.random()*.17;
+    conf=Math.round(conf*100)/100;
+    bin=idx;msg='RESULT,'+idx+','+conf.toFixed(2);
+    logLine('l-cam','CAM -> DEVKIT  '+msg);
+  }
+  camLens.material.emissive=new THREE.Color(0x000000);
+  // decide (same rules as the firmware)
+  if(bin<0){
+    lcdShow('Camera error','Using RESIDUAL');await beep(2,120);bin=2;conf=0;
+    logLine('l-err','Camera error, using RESIDUAL');
+  }else if(conf<MIN_CONF){
+    lcdShow('Not sure','Using RESIDUAL');bin=2;
+    logLine('l-dev','Confidence '+Math.round(conf*100)+'% is below 60%, using RESIDUAL');
+  }else{
+    lcdShow(NAMES[bin],Math.round(conf*100)+'% sure');
+    logLine('l-dev','Decision: '+NAMES[bin]+' (bin '+bin+')');
+  }
+  await wait(1000);
+  // full check
+  if(fill[bin]>=FULL){
+    lcdShow(NAMES[bin].slice(0,10),'BIN FULL!');
+    logLine('l-err','Bin '+bin+' is full, ramps stay closed');
+    await beep(4,200);
+    lcdShow('Remove item','from ramp A');
+    $('status').textContent='Bin '+bin+' is full. Remove the item.';
+    await wait(1200);
+    await tween(500,function(k){item.position.y=land+k*14;item.position.x=9+k*0;});
+    scene.remove(item);
+    $('ledIR').classList.remove('on');$('irTxt').textContent='clear';
+    setStatus(false);readyLcd();busy=false;setButtons(true);
+    return;
+  }
+  // move the ramps
+  if(bin===2){
+    logLine('l-dev','Servo A -> '+TILT_R+' (tilt right)');
+    await tiltTo(R.A,TILT_R,600,item);
+    await slide(R.A,item,R.A.len/2,700);
+    $('ledIR').classList.remove('on');$('irTxt').textContent='clear';
+    await fall(item,item.position.x+1.5,binTop(2)+info.half,500);
+    await setFillAnim(2);
+    scene.remove(item);
+    await tiltTo(R.A,HOLD,500);
+  }else{
+    logLine('l-dev','Servo A -> '+TILT_L+' (tilt left)');
+    await tiltTo(R.A,TILT_L,600,item);
+    await slide(R.A,item,-R.A.len/2,700);
+    $('ledIR').classList.remove('on');$('irTxt').textContent='clear';
+    var landB=R.B.cy+R.B.th+info.half;
+    await fall(item,item.position.x-1.5,landB,450);
+    var uB=(item.position.x-R.B.cx);placeOnRamp(R.B,item,uB);
+    tiltTo(R.A,HOLD,500);
+    var to=bin===0?TILT_L:TILT_R;
+    logLine('l-dev','Servo B -> '+to+(bin===0?' (tilt left)':' (tilt right)'));
+    await tiltTo(R.B,to,600,item);
+    await slide(R.B,item,(bin===0?-1:1)*R.B.len/2,700);
+    await fall(item,item.position.x+(bin===0?-1.5:1.5),binTop(bin)+info.half,500);
+    await setFillAnim(bin);
+    scene.remove(item);
+    await tiltTo(R.B,HOLD,500);
+  }
+  logLine('l-dev','Item stored in bin '+bin+' ('+NAMES[bin]+')');
+  setStatus(false);readyLcd();updateFillUi();
+  $('status').textContent=info.name+' stored in bin '+bin+' ('+NAMES[bin].toLowerCase()+').';
+  busy=false;setButtons(true);
+}
+function setFillAnim(i){
+  var a=fill[i],b=Math.min(100,a+ADD_PCT);
+  return tween(350,function(k){fill[i]=a+(b-a)*k;setFillMesh(i);});
+}
+function setButtons(on){
+  document.querySelectorAll('[data-drop]').forEach(function(b){b.disabled=!on;});
+  $('resetSim').disabled=!on;
+  for(var i=0;i<3;i++)$('f'+i).disabled=!on;
+  if(on)updateFillUi();
+}
+
+/* ---------- controls ---------- */
+document.querySelectorAll('[data-drop]').forEach(function(b){b.addEventListener('click',function(){runItem(b.dataset.drop);});});
+$('speed').addEventListener('change',function(){speed=parseFloat($('speed').value)||1;});
+$('tSound').addEventListener('click',function(){soundOn=!soundOn;$('tSound').setAttribute('aria-pressed',soundOn);$('tSound').textContent=soundOn?'Sound on':'Sound off';});
+[0,1,2].forEach(function(i){
+  $('f'+i).addEventListener('input',function(){
+    if(busy)return;fill[i]=parseFloat($('f'+i).value)||0;setFillMesh(i);updateFillUi();setStatus(false);readyLcd();
+  });
+});
+$('resetSim').addEventListener('click',function(){
+  if(busy)return;fill=[10,30,20];[0,1,2].forEach(setFillMesh);updateFillUi();setStatus(false);readyLcd();
+  $('log').textContent='';$('status').textContent='Bins reset. Drop an item.';
+});
+$('tLabels').addEventListener('click',function(){
+  var on=$('tLabels').getAttribute('aria-pressed')!=='true';
+  $('tLabels').setAttribute('aria-pressed',on);$('labels').style.display=on?'':'none';
+});
+var VIEWS={front:[.28,1.3,150],persp:[.75,1.1,155],side:[Math.PI/2,Math.PI/2,150]};
+document.querySelectorAll('[data-view]').forEach(function(b){
+  b.addEventListener('click',function(){
+    if(!started||!camera)return;var v=VIEWS[b.dataset.view],a=camera.aspect||1;
+    cam.theta=v[0];cam.phi=v[1];cam.r=v[2]*Math.max(1,1.1/a);updateCamera();
+  });
+});
+
+/* ---------- scene start, camera, pointer ---------- */
+function updateCamera(){
+  var sp=Math.sin(cam.phi);
+  camera.position.set(cam.t.x+cam.r*sp*Math.sin(cam.theta),cam.t.y+cam.r*Math.cos(cam.phi),cam.t.z+cam.r*sp*Math.cos(cam.theta));
+  camera.lookAt(cam.t);camera.updateMatrixWorld();dirty=true;
+}
+function resize(){
+  var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!renderer)return;
+  renderer.setSize(w,h,false);camera.aspect=w/h;
+  cam.r=Math.max(cam.r,0);camera.updateProjectionMatrix();dirty=true;
+}
+var tmp=null;
+function updateLabels(){
+  if($('tLabels').getAttribute('aria-pressed')!=='true')return;
+  tmp=tmp||new THREE.Vector3();var W=stage.clientWidth,H=stage.clientHeight;
+  lblData.forEach(function(l){
+    tmp.copy(l.v).project(camera);
+    if(tmp.z>1){l.el.style.display='none';return;}
+    l.el.style.display='';l.el.style.left=((tmp.x*.5+.5)*W)+'px';l.el.style.top=((-tmp.y*.5+.5)*H)+'px';
+  });
+}
+function startScene(){
+  if(started){resize();return;}
+  started=true;
+  if(!window.THREE){stage.insertAdjacentHTML('beforeend','<p class="fail">The 3D engine could not load. Check your connection and reload.</p>');setButtons(false);return;}
+  renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(36,1,.5,800);
+  scene.add(new THREE.AmbientLight(0xffffff,.8));
+  var l=new THREE.DirectionalLight(0xffffff,.55);l.position.set(30,80,70);scene.add(l);
+  build();applyTheme();
+  var w=stage.clientWidth,h=stage.clientHeight;camera.aspect=(w&&h)?w/h:1;
+  cam.r=150*Math.max(1,1.1/camera.aspect);
+  resize();updateCamera();
+  updateFillUi();setStatus(false);readyLcd();setLeds();
+  if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else window.addEventListener('resize',resize);
+  (function loop(){if(dirty){dirty=false;renderer.render(scene,camera);updateLabels();}requestAnimationFrame(loop);})();
+}
+if(window.matchMedia){var mq=window.matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',applyTheme);}
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+var pointers={},mode=null,lastPinch=0;
+cv.addEventListener('contextmenu',function(e){e.preventDefault()});
+cv.addEventListener('pointerdown',function(e){
+  if(!started||!renderer)return;
+  try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+  if(Object.keys(pointers).length===2){mode='pinch';lastPinch=0;return;}
+  mode=(e.button===2||e.shiftKey)?'pan':'orbit';
+});
+cv.addEventListener('pointermove',function(e){
+  var p=pointers[e.pointerId];if(!p)return;
+  var dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(mode==='pinch'){
+    var ids=Object.keys(pointers);if(ids.length<2)return;
+    var a=pointers[ids[0]],b=pointers[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(lastPinch){cam.r=Math.min(360,Math.max(40,cam.r*(lastPinch/d)));updateCamera();}lastPinch=d;return;
+  }
+  if(mode==='orbit'){cam.theta-=dx*.008;cam.phi=Math.min(Math.PI-.02,Math.max(.02,cam.phi-dy*.008));updateCamera();}
+  else if(mode==='pan'){
+    var m=camera.matrixWorld.elements,k=cam.r*.0017;
+    cam.t.x+=(-m[0]*dx+m[4]*dy)*k;cam.t.y+=(-m[1]*dx+m[5]*dy)*k;cam.t.z+=(-m[2]*dx+m[6]*dy)*k;updateCamera();
+  }
+});
+function endPtr(e){delete pointers[e.pointerId];if(Object.keys(pointers).length<2)lastPinch=0;if(!Object.keys(pointers).length)mode=null;}
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
+cv.addEventListener('wheel',function(e){e.preventDefault();if(!started)return;cam.r=Math.min(360,Math.max(40,cam.r*Math.exp(e.deltaY*.0012)));updateCamera();},{passive:false});
+
+updateFillUi();
+show(location.hash.slice(1)||'sim');
+})();
+</script>
